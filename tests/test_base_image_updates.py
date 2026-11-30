@@ -12,16 +12,19 @@ ROOT = Path(__file__).resolve().parents[1]
 MINIMUM = {
     'apt': '3.0.4',
     'libapt-pkg7.0': '3.0.4',
+    'libzstd1': '1.5.7+dfsg-1+deb13u1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u1',
 }
 OLDER = {
     'apt': '3.0.3',
     'libapt-pkg7.0': '3.0.3',
+    'libzstd1': '1.5.7+dfsg-1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1',
 }
 NEWER = {
     'apt': '3.0.10',
     'libapt-pkg7.0': '3.0.10',
+    'libzstd1': '1.5.7+dfsg-1+deb13u2',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u2',
 }
 
@@ -74,6 +77,7 @@ if os.environ.get('MCJ_TEST_APT_FAIL') in sys.argv[1:]:
     (MINIMUM, []),
     (NEWER, []),
     ({**NEWER, 'apt': OLDER['apt']}, ['apt']),
+    ({**NEWER, 'libzstd1': OLDER['libzstd1']}, ['libzstd1']),
 ])
 def test_only_older_packages_are_upgraded(tmp_path, versions, expected):
     result, calls = run_package_step(tmp_path, versions)
