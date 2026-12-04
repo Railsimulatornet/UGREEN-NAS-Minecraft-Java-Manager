@@ -1,13 +1,13 @@
 {
   "languages": {
     "DE": {
-      "source_sha256": "ca506da7bf74690d3a1f372f59eb361339c3f2c2bc2616cf7e1f0c91a4a45975",
-      "pdf_sha256": "1d725f491d27d9655ec62efdce6d617ae7405c210dd367d7f381e778f8a90297",
+      "source_sha256": "24930cb9e76fe0a2a19e0a06c6af6ac643f8d400411181a1ced550d3745224a9",
+      "pdf_sha256": "970a4c6d85b3db46a91083efe65301f07ac4223d0f883b54fe0fe2e8f44b58ad",
       "pages": 18
     },
     "EN": {
-      "source_sha256": "46f44d7586213e6e8dd196f938a631ba5ea9b6db1f4231f3703bdbd28a5b0105",
-      "pdf_sha256": "f7640154ce6791ef4137f2740910fdf8387a28325eca15edf412d5e2e40284fb",
+      "source_sha256": "a8d7df9078c4f41c9f88837bec7ddec271a37528b2db73a1757948673331064c",
+      "pdf_sha256": "35cdeb16633a15ada3c4a808acd790a446feac6768e0ca9c443ea4188a6500bd",
       "pages": 18
     }
   }

@@ -1,4 +1,4 @@
-# Kompatibilität / Compatibility — MCJ Manager 1.0.2
+# Kompatibilität / Compatibility — MCJ Manager 1.0.3
 
 ## Unterstützte Kombinationen / Supported combinations
 
