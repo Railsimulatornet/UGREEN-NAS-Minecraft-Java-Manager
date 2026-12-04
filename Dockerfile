@@ -18,7 +18,7 @@ FROM python:3.12-slim-trixie@sha256:6b25cbe6577518889d553cdd5a5da97d259348d8f6e4
 ARG APP_VERSION=1.0.2
 ARG BUILD_REVISION=unknown
 ARG BUILD_CREATED=unknown
-ARG OPENSSL_MINIMUM=
+ARG OPENSSL_MINIMUM=3.5.10-1~deb13u1
 LABEL org.opencontainers.image.title="MCJ Manager" \
       org.opencontainers.image.version="${APP_VERSION}" \
       org.opencontainers.image.revision="${BUILD_REVISION}" \
