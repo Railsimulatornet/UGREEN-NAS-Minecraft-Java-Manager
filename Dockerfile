@@ -14,7 +14,7 @@ RUN tar -xzf /compose-source.tar.gz --strip-components=1 -C /src \
     && go version -m /out/docker-compose > /out/docker-compose-build.txt \
     && mkdir -p /out/docker-compose-licenses \
     && find /go/pkg/mod -type f \( -iname 'license*' -o -iname 'copying*' -o -iname 'notice*' -o -iname 'copyright*' \) -exec cp --parents '{}' /out/docker-compose-licenses/ \;
-FROM python:3.12-slim-trixie@sha256:6b25cbe6577518889d553cdd5a5da97d259348d8f6e45b527dd731caaba27a07
+FROM python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ARG APP_VERSION=1.0.2
 ARG BUILD_REVISION=unknown
 ARG BUILD_CREATED=unknown
