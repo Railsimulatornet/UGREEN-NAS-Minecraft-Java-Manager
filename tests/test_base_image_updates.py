@@ -12,21 +12,24 @@ ROOT = Path(__file__).resolve().parents[1]
 MINIMUM = {
     'apt': '3.0.4',
     'libapt-pkg7.0': '3.0.4',
+    'libzstd1': '1.5.7+dfsg-1+deb13u1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u1',
 }
 OLDER = {
     'apt': '3.0.3',
     'libapt-pkg7.0': '3.0.3',
+    'libzstd1': '1.5.7+dfsg-1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1',
 }
 NEWER = {
     'apt': '3.0.10',
     'libapt-pkg7.0': '3.0.10',
+    'libzstd1': '1.5.7+dfsg-1+deb13u2',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u2',
 }
 
 
-def run_package_step(tmp_path, versions, fail_command=''):
+def run_package_step(tmp_path, versions, fail_command='', openssl_minimum=None):
     dockerfile = (ROOT / 'Dockerfile').read_text()
     block = re.search(r'(?ms)^RUN set -eu;.*?(?=^[A-Z]+\s)', dockerfile)
     assert block is not None
@@ -61,6 +64,9 @@ if os.environ.get('MCJ_TEST_APT_FAIL') in sys.argv[1:]:
         'MCJ_TEST_APT_LOG': str(log),
         'MCJ_TEST_APT_FAIL': fail_command,
     }
+    env.pop('OPENSSL_MINIMUM', None)
+    if openssl_minimum is not None:
+        env['OPENSSL_MINIMUM'] = openssl_minimum
     result = subprocess.run(['/bin/sh', '-c', script], env=env, capture_output=True, text=True)
     calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
     return result, calls
@@ -71,6 +77,7 @@ if os.environ.get('MCJ_TEST_APT_FAIL') in sys.argv[1:]:
     (MINIMUM, []),
     (NEWER, []),
     ({**NEWER, 'apt': OLDER['apt']}, ['apt']),
+    ({**NEWER, 'libzstd1': OLDER['libzstd1']}, ['libzstd1']),
 ])
 def test_only_older_packages_are_upgraded(tmp_path, versions, expected):
     result, calls = run_package_step(tmp_path, versions)
@@ -100,6 +107,23 @@ def test_package_manager_failure_is_not_ignored(tmp_path, command):
     result, calls = run_package_step(tmp_path, OLDER, fail_command=command)
     assert result.returncode == 73
     assert calls[-1][2] == command
+
+
+def test_openssl_check_only_upgrades_packages_below_requested_version(tmp_path):
+    version = '3.5.9-1~deb13u2'
+    installed = {
+        **MINIMUM,
+        'libssl3t64': '3.5.9-1~deb13u1',
+        'openssl': '3.5.9-1~deb13u3',
+        'openssl-provider-legacy': '3.5.9-1~deb13u1',
+    }
+    result, calls = run_package_step(tmp_path, installed, openssl_minimum=version)
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        ['-o', 'Acquire::Retries=0', 'update'],
+        ['-o', 'Acquire::Retries=0', 'install', '--only-upgrade', '--no-install-recommends', '-y',
+         'libssl3t64='+version, 'openssl-provider-legacy='+version],
+    ]
 
 
 def test_base_images_are_directly_visible_to_dependency_updates():

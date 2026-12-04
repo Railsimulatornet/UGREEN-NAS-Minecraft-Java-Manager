@@ -1,52 +1,25 @@
 version: 2
+multi-ecosystem-groups:
+  wartung:
+    open-pull-requests-limit: 1
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Europe/Berlin
 updates:
   - package-ecosystem: pip
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: '08:00'
-      timezone: Europe/Berlin
-    open-pull-requests-limit: 2
-    commit-message:
-      prefix: Python-Pakete aktualisieren
-    groups:
-      python-patches:
-        patterns:
-          - anyio
-          - pydantic
-          - pydantic-core
-          - python-multipart
-          - typing-inspection
-        update-types: [patch]
-      python-patches-pruefen:
-        patterns: ['*']
-        update-types: [patch]
-      python-versionen:
-        patterns: ['*']
-        update-types: [minor, major]
+    patterns: ['*']
+    multi-ecosystem-group: wartung
   - package-ecosystem: docker
     directory: /
-    schedule:
-      interval: daily
-      time: '08:00'
-      timezone: Europe/Berlin
-    open-pull-requests-limit: 1
-    commit-message:
-      prefix: Basisimages aktualisieren
-    groups:
-      basisimages:
-        patterns: ['*']
+    patterns: ['*']
+    multi-ecosystem-group: wartung
+    ignore:
+      - dependency-name: python
+        update-types: [version-update:semver-minor, version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: '08:00'
-      timezone: Europe/Berlin
-    open-pull-requests-limit: 1
-    commit-message:
-      prefix: Workflow-Abhängigkeiten aktualisieren
-    groups:
-      workflows:
-        patterns: ['*']
+    patterns: ['*']
+    multi-ecosystem-group: wartung

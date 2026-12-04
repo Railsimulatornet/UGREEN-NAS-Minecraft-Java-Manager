@@ -71,7 +71,7 @@ Eigener Projektcode steht unter [MIT](../LICENSE), Fremdkomponenten behalten ihr
 
 ### Abhängigkeiten pflegen
 
-Dependabot prüft Python-Pakete, Docker-Basisimages und GitHub-Actions wöchentlich. Vorschläge werden je Bereich gebündelt; es bleibt höchstens ein Versionsupdate-PR je Bereich gleichzeitig offen. Das übernimmt keine Änderung automatisch. Prüfe Versionshinweise, Kompatibilität und die automatischen Tests vor dem Zusammenführen. Ein zusammengeführter Vorschlag veröffentlicht kein Image und aktualisiert kein NAS.
+Dependabot bündelt reguläre Updates für Python-Pakete, Docker-Basisimages und GitHub-Actions einmal pro Woche in einem gemeinsamen Pull Request. Das übernimmt keine Änderung automatisch. Prüfe Versionshinweise, Kompatibilität und die automatischen Tests vor dem Zusammenführen. Ein zusammengeführter Vorschlag veröffentlicht kein Image und aktualisiert kein NAS.
 
 Für Sicherheitsmeldungen gilt der [vertrauliche Meldeweg](../.github/SECURITY.md). Schütze `main` nach Möglichkeit durch erfolgreiche Prüfungen und Pull Requests, und sperre Force-Pushes sowie das Löschen des Zweigs. Bei einem einzelnen Projektbetreuer ist keine zusätzliche fremde Freigabe erforderlich.
 
@@ -109,6 +109,6 @@ The manager image supports `linux/amd64`, not ARM. Minecraft uses a separate `it
 
 Project-owned code uses [MIT](../LICENSE); third-party components retain [their own licences](LIZENZEN.md#english).
 
-Dependabot checks Python packages, Docker base images and GitHub Actions weekly, grouping proposals within each ecosystem and limiting each to one open version-update PR. Updates are not merged automatically. Review release notes, compatibility and test results before merging. A merged proposal neither publishes an image nor updates a NAS. Use the [confidential reporting channel](../.github/SECURITY.md#english) for security issues. Where available, protect `main` with passing checks and pull requests, block force pushes and deletion, and avoid requiring a second reviewer for a single-maintainer project.
+Dependabot groups routine Python package, Docker base image and GitHub Actions updates in one weekly pull request. Updates are not merged automatically. Review release notes, compatibility and test results before merging. A merged proposal neither publishes an image nor updates a NAS. Use the [confidential reporting channel](../.github/SECURITY.md#english) for security issues. Where available, protect `main` with passing checks and pull requests, block force pushes and deletion, and avoid requiring a second reviewer for a single-maintainer project.
 
 The published image digest also receives a weekly scan. See [Image security](security/IMAGE-SECURITY.md#english) for reports, known package findings and notification of new significant results. The scan changes no NAS installation.

@@ -1,13 +1,9 @@
 # Abhängigkeiten aktualisieren
 
-Dependabot prüft Python-Pakete, Docker-Basisimages und GitHub-Aktionen wöchentlich.
+Dependabot bündelt reguläre Updates für Python-Pakete, Docker-Basisimages und GitHub-Actions in einem wöchentlichen Pull Request. Sicherheitsupdates können separat eingehen. Einen Wechsel der Haupt- oder Nebenversion des Python-Basisimages planen und prüfen wir separat.
 
-Kleine Python-Korrekturen können nach erfolgreichen Prüfungen automatisch übernommen werden. Das gilt zunächst für AnyIO, Pydantic, pydantic-core, python-multipart und typing-inspection. Nur die beiden Versionslisten dürfen sich ändern; Haupt- und Nebenversion müssen gleich bleiben.
+Vor der Übernahme müssen die Python- und JavaScript-Tests, die Guard-Builds, CodeQL und die Sicherheitsprüfung des Images für den aktuellen PR-Commit erfolgreich sein. Der Image-Build prüft auch Aktualisierung und Rückfall in einer isolierten Installation. Wenn Änderungen das Laufzeitverhalten auf dem NAS betreffen, folgt vor dem Merge ein isolierter Test auf dem DXP 4800 Pro.
 
-Vor einer Übernahme müssen die Python-/JavaScript-Tests, alle acht Guard-Builds, die CodeQL-Prüfungen und der Image-Build für den genauen PR-Commit erfolgreich abgeschlossen sein. Der Image-Build prüft auch Trivy sowie Aktualisierung und Rückfall in einer isolierten Testinstallation. Fehlgeschlagene, fehlende, übersprungene oder noch laufende Pflichtprüfungen verhindern die Übernahme. Ein geänderter PR-Stand wird erneut geprüft. Der Branch muss den geprüften main-Stand enthalten; der Branchschutz bleibt wirksam.
+Ein neuer PR-Stand löst die vorhandenen GitHub-Prüfungen aus. Der manuelle Workflow für einzelne Python-Patchupdates zeigt ausschließlich den Prüfstatus an. Routine-PRs werden nach der Prüfung manuell zusammengeführt.
 
-Pull Requests mit Programm- oder Abhängigkeitsänderungen bauen das Prüfimage automatisch. Nach einer automatischen Übernahme werden Image- und CodeQL-Prüfung ausdrücklich für den Merge-Commit angefordert. Hat sich main inzwischen verändert, bricht die Nachprüfung ab. Ein erfolgreicher Übernahmeschritt allein gilt nicht als abgeschlossene Nachprüfung.
-
-Größere Versionsschritte, unbekannte Pakete sowie Docker- und Workflow-Änderungen werden weiterhin einzeln geprüft. Der manuelle Lauf der Patchupdate-Automatik zeigt nur das Ergebnis an und führt keine Zusammenführung durch.
-
-Eine Übernahme auf GitHub aktualisiert weder die NAS-Installation noch das veröffentlichte Docker-Image. Veröffentlichung und Produktivübernahme erfolgen weiterhin getrennt.
+Die Veröffentlichung eines Images und die Aktualisierung einer NAS-Installation sind getrennte Schritte.
