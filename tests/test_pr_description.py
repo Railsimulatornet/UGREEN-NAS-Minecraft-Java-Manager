@@ -20,7 +20,7 @@ def check_description(tmp_path, *, title='Verbesserung', body='', author='Exampl
     event.write_text(json.dumps({'pull_request': {
         'title': title, 'body': body, 'user': {'login': author, 'type': kind},
     }}), encoding='utf-8')
-    environment = dict(os.environ, GITHUB_EVENT_NAME='pull_request_target', GITHUB_EVENT_PATH=str(event))
+    environment = dict(os.environ, GITHUB_EVENT_NAME='pull_request', GITHUB_EVENT_PATH=str(event))
     return subprocess.run([sys.executable, '-I', '-c', SOURCE], env=environment,
                           capture_output=True, text=True, timeout=5, check=False)
 
@@ -118,7 +118,7 @@ def test_manual_selfcheck_passes_without_pr_event(tmp_path):
 def test_malformed_event_fails_without_details(tmp_path):
     event = tmp_path / 'event.json'
     event.write_text('{SYNTHETIC_PRIVATE_CONTENT', encoding='utf-8')
-    environment = dict(os.environ, GITHUB_EVENT_NAME='pull_request_target', GITHUB_EVENT_PATH=str(event))
+    environment = dict(os.environ, GITHUB_EVENT_NAME='pull_request', GITHUB_EVENT_PATH=str(event))
     result = subprocess.run([sys.executable, '-I', '-c', SOURCE], env=environment,
                             capture_output=True, text=True, timeout=5, check=False)
     assert result.returncode == 1
@@ -142,4 +142,4 @@ def test_workflow_needs_no_checkout_actions_secrets_or_write_rights():
     assert '${{' not in RUN
     assert 'secrets.' not in WORKFLOW_PATH.read_text(encoding='utf-8')
     events = WORKFLOW.get('on', WORKFLOW.get(True))
-    assert events['pull_request_target']['types'] == ['opened', 'edited', 'reopened', 'synchronize']
+    assert events['pull_request']['types'] == ['opened', 'edited', 'reopened', 'synchronize']
