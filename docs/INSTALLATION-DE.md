@@ -4,7 +4,7 @@
 
 Diese Anleitung führt dich durch eine neue Installation mit **UGOS Docker → Projekt**. Du brauchst dafür keine SSH-Verbindung und keine Konsole. Die Bilder zeigen UGOS auf einem DXP4800 Pro und die Einrichtung im Manager mit neutralen Beispielkonten.
 
-**Stand: 12. November 2026 · Manager 1.0.3.**
+**Stand: 04. Dezember 2026 · Manager 1.0.3.**
 
 Das Release-ZIP enthält die Installationsunterlagen und UGOS-Vorlagen, kein Docker-Image. UGOS lädt das Manager-Image **railsimulatornet/ugreen-nas-minecraft-java-manager:1.0.3** separat von [Docker Hub](https://hub.docker.com/r/railsimulatornet/ugreen-nas-minecraft-java-manager).
 
