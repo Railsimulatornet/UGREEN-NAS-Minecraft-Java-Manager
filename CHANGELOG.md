@@ -1,5 +1,12 @@
 # Versionshinweise / Release notes
 
+## 1.0.3 - Wartungsupdate / Maintenance update
+
+- Sicherheitsupdates im Manager-Image für OpenSSL, Zstandard und enthaltene Laufzeitkomponenten.
+- Python-Pakete und Basisimages aktualisiert.
+- Security updates for OpenSSL, Zstandard and bundled runtime components.
+- Updated Python packages and base images.
+
 ## 1.0.2 - Sicherheitsupdate / Security update
 
 ### Deutsch
