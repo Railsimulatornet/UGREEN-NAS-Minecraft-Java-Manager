@@ -10,8 +10,19 @@ multi-ecosystem-groups:
 updates:
   - package-ecosystem: pip
     directory: /
-    patterns: ['*']
-    multi-ecosystem-group: wartung
+    schedule:
+      interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    groups:
+      python-patches:
+        patterns: ['*']
+        update-types: [patch]
+      python-minor:
+        patterns: ['*']
+        update-types: [minor]
   - package-ecosystem: docker
     directory: /
     patterns: ['*']
