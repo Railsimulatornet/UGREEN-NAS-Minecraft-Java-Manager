@@ -14,18 +14,24 @@ MINIMUM = {
     'libapt-pkg7.0': '3.0.4',
     'libzstd1': '1.5.7+dfsg-1+deb13u1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u1',
+    'libc6': '2.41-12+deb13u6',
+    'libc-bin': '2.41-12+deb13u6',
 }
 OLDER = {
     'apt': '3.0.3',
     'libapt-pkg7.0': '3.0.3',
     'libzstd1': '1.5.7+dfsg-1',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1',
+    'libc6': '2.41-12+deb13u5',
+    'libc-bin': '2.41-12+deb13u5',
 }
 NEWER = {
     'apt': '3.0.10',
     'libapt-pkg7.0': '3.0.10',
     'libzstd1': '1.5.7+dfsg-1+deb13u2',
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u2',
+    'libc6': '2.41-12+deb13u7',
+    'libc-bin': '2.41-12+deb13u7',
 }
 
 
@@ -78,6 +84,7 @@ if os.environ.get('MCJ_TEST_APT_FAIL') in sys.argv[1:]:
     (NEWER, []),
     ({**NEWER, 'apt': OLDER['apt']}, ['apt']),
     ({**NEWER, 'libzstd1': OLDER['libzstd1']}, ['libzstd1']),
+    ({**NEWER, 'libc6': OLDER['libc6'], 'libc-bin': OLDER['libc-bin']}, ['libc6', 'libc-bin']),
 ])
 def test_only_older_packages_are_upgraded(tmp_path, versions, expected):
     result, calls = run_package_step(tmp_path, versions)
