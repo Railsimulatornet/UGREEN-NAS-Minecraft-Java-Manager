@@ -32,7 +32,7 @@ WORKDIR /opt/mcj
 RUN set -eu; \
     sed -i 's|http://deb.debian.org|https://deb.debian.org|g; s|http://security.debian.org|https://security.debian.org|g' /etc/apt/sources.list.d/debian.sources; \
     set --; \
-    for minimum in apt=3.0.4 libapt-pkg7.0=3.0.4 libzstd1=1.5.7+dfsg-1+deb13u1 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1; do \
+    for minimum in apt=3.0.4 libapt-pkg7.0=3.0.4 libzstd1=1.5.7+dfsg-1+deb13u1 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6; do \
         package="${minimum%%=*}"; version="${minimum#*=}"; \
         installed="$(dpkg-query -W -f='${Version}' "$package")"; \
         dpkg --validate-version "$installed"; \
