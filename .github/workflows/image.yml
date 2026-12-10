@@ -215,7 +215,7 @@ jobs:
               break
             fi
             if [[ "$attempt" -eq 3 ]] ||
-                ! grep -Fq 'https://repo.maven.apache.org/maven2/' "$attempt_log" ||
+                ! grep -Eq 'https://(repo[.]maven[.]apache[.]org|repo1[.]maven[.]org)/maven2/' "$attempt_log" ||
                 ! grep -Fq 'Received status code 429 from server' "$attempt_log"; then
               exit "$status"
             fi
