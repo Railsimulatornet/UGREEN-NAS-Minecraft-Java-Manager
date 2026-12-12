@@ -67,7 +67,7 @@ def test_shared_protection_keeps_rollback_archives_for_delete_and_retention(envi
     with st.db()as db:protected=storage_admin.backup_protection(db,root,rollback_root=rollback)
     assert protected=={'1'*32,'3'*32}
     with st.db()as db:paths={r['path']for r in db.execute('SELECT id,path FROM backups')if r['id']in protected}
-    assert backup_inventory.prune(root,4,now=10*86400,protected=paths)==[]
+    assert backup_inventory.prune(st,root,4,now=10*86400,protected=paths)==[]
     assert len(list(root.glob('*.tar.gz')))==3
 
 

@@ -72,14 +72,73 @@ def test_invalid_filters_and_cursors_fail_closed(tmp_path,kwargs):
 
 @pytest.mark.parametrize('unavailable_newest',[False,True])
 def test_retention_keeps_two_real_archives_and_every_attempt_record(tmp_path,unavailable_newest):
+    key=tmp_path/'key';key.write_bytes(Fernet.generate_key());st=Store(tmp_path/'state',key)
     for index in range(4):
         name='20260901T00000'+str(index)+'Z-12345678.tar.gz';raw=b'archive'
         value={'path':name,'created':index,'state':'verified','sha256':hashlib.sha256(raw).hexdigest(),'size':len(raw)}
         (tmp_path/name).write_bytes(raw);(tmp_path/(name[:-7]+'.json')).write_text(json.dumps(value))
+        insert_backup(st, {**value, 'id': f'{index:032x}', 'kind': 'manual'})
     if unavailable_newest:
         (tmp_path/'20260901T000003Z-12345678.tar.gz').unlink()
-    expired=inventory.prune(tmp_path,14,now=40*86400)
+    expired=inventory.prune(st,tmp_path,14,now=40*86400)
     assert len(expired)==(1 if unavailable_newest else 2)
     assert len(list(tmp_path.glob('*.tar.gz')))==2
-    assert len(list(tmp_path.glob('*.json')))==4
-    assert inventory.prune(tmp_path,14,now=40*86400)==[]
+    assert len(list(tmp_path.glob('*.json')))==4-len(expired)
+    records=inventory.page(st,tmp_path)['records']
+    assert len(records)==4
+    assert {row['path'] for row in records if row['archive_state']=='expired'}==set(expired)
+    assert sum(row['archive_state']=='missing' for row in records)==int(unavailable_newest)
+    assert inventory.prune(st,tmp_path,14,now=40*86400)==[]
+
+
+def insert_backup(st, row):
+    with st.db() as db:
+        db.execute('INSERT INTO backups(id,created,kind,state,path,size,sha256) VALUES(?,?,?,?,?,?,?)',
+                   tuple(row[key] for key in ('id','created','kind','state','path','size','sha256')))
+
+
+@pytest.mark.parametrize('previous', [None, 'expiring'])
+def test_completed_expiry_retried_without_losing_restore_history(tmp_path, monkeypatch, previous):
+    key=tmp_path/'key';key.write_bytes(Fernet.generate_key());st=Store(tmp_path/'state',key)
+    row, metadata_path = archive(tmp_path)
+    insert_backup(st, row)
+    legacy = dict(row, restore_tested=123, restore_status='isolated_server_verified')
+    if previous:
+        with st.db(immediate=True) as db:
+            inventory.record_expiry(db, row, previous, legacy)
+    else:
+        legacy['archive_state'] = 'expired'
+    metadata_path.write_text(json.dumps(legacy))
+    (tmp_path/row['path']).unlink()
+    original_unlink = type(metadata_path).unlink
+
+    def fail_once(path, *args, **kwargs):
+        if path == metadata_path:
+            with st.db() as db:
+                assert db.execute('SELECT archive_expiry FROM backups').fetchone()[0] == 'expired'
+            raise PermissionError('fixture sidecar removal interrupted')
+        return original_unlink(path, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(metadata_path), 'unlink', fail_once)
+        with pytest.raises(PermissionError):
+            inventory.prune(st, tmp_path, 14)
+    assert metadata_path.exists()
+    assert inventory.prune(st, tmp_path, 14) == []
+    record = inventory.page(st, tmp_path)['records'][0]
+    assert record['archive_state'] == 'expired' and not record['archive_available']
+    assert record['state'] == 'verified' and record['restore_status'] == 'isolated_server_verified'
+    assert record['restore_tested'] == 123 and not metadata_path.exists()
+
+
+def test_expired_orphan_or_mismatched_metadata_is_retained(tmp_path):
+    key=tmp_path/'key';key.write_bytes(Fernet.generate_key());st=Store(tmp_path/'state',key)
+    row, metadata_path = archive(tmp_path)
+    (tmp_path/row['path']).unlink()
+    metadata_path.write_text(json.dumps({**row, 'archive_state': 'expired'}))
+    assert inventory.prune(st, tmp_path, 14) == []
+    assert metadata_path.exists()
+    insert_backup(st, {**row, 'sha256': '0'*64})
+    assert inventory.prune(st, tmp_path, 14) == []
+    assert metadata_path.exists()
+    assert inventory.page(st, tmp_path)['records'][0]['archive_expiry'] is None

@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import stat
 import time
-from .store import Store
 
 ARCHIVE = re.compile(r'\d{8}T\d{6}Z-[0-9a-f]{8}\.tar\.gz')
 
@@ -21,6 +20,15 @@ def archive_info(root, row):
     if not isinstance(name, str) or not ARCHIVE.fullmatch(name):
         return {**result, 'archive_state': 'unsafe'}
     root = Path(root)
+    if row.get('archive_expiry') in ('expiring', 'expired'):
+        try:
+            (root / name).lstat()
+        except FileNotFoundError:
+            return {**result, 'archive_state': 'expired'}
+        except OSError:
+            return {**result, 'archive_state': 'unknown'}
+        if row['archive_expiry'] == 'expired':
+            return {**result, 'archive_state': 'inconsistent'}
     metadata_path = root / (name[:-7] + '.json')
     metadata = None
     try:
@@ -61,30 +69,114 @@ def require_available(root, row):
         raise ValueError('backup_unavailable')
 
 
-def prune(root, days, now=None, protected=()):
-    """Preserve two actually present archives; missing references never count."""
-    root=Path(root);now=time.time() if now is None else now
-    cutoff=now-days*86400;candidates=[]
+def fingerprint(info):
+    return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns
+
+
+def file_identity(path):
+    try:
+        return fingerprint(path.lstat())
+    except FileNotFoundError:
+        return None
+
+
+def record_expiry(db, row, state, metadata):
+    """Preserve the newest restore test when the metadata file is discarded."""
+    match = (row['id'], row['path'], row['sha256'], row['size'])
+    result = db.execute(
+        "UPDATE backups SET archive_expiry=? WHERE id=? AND path=? AND sha256=? AND size=? AND state='verified'",
+        (state, *match),
+    )
+    if result.rowcount != 1:
+        raise RuntimeError('backup_history_changed')
+    tested = metadata.get('restore_tested')
+    status = metadata.get('restore_status')
+    if state == 'expired' and type(tested) in (float, int) and math.isfinite(tested) and isinstance(status, str):
+        db.execute("UPDATE backups SET restore_tested=?,restore_status=? WHERE id=? AND COALESCE(restore_tested,0)<?",
+                   (tested, status, row['id'], tested))
+
+
+def prune(st, root, days, now=None, protected=()):
+    """Expire only inventoried archives and migrate matching legacy metadata."""
+    root = Path(root)
+    cutoff = (time.time() if now is None else now) - days * 86400
+    with st.db() as db:
+        history = {}
+        for record in db.execute("SELECT * FROM backups WHERE path IS NOT NULL"):
+            name = record['path']
+            history[name] = dict(record) if name not in history else None
+
+    candidates, completed = [], []
     for path in root.glob('*.json'):
         try:
-            info=path.lstat()
-            if not stat.S_ISREG(info.st_mode) or info.st_size>65536:continue
-            value=json.loads(path.read_text(encoding='utf-8'))
-            created=value.get('created')
-            if not isinstance(created,(float,int)) or not math.isfinite(created):continue
-            if not archive_info(root,value)['archive_available']:continue
-            if path.name!=value['path'][:-7]+'.json':continue
-            candidates.append((value,path))
-        except (OSError,ValueError,KeyError,TypeError):continue
-    candidates.sort(key=lambda x:(x[0]['created'],x[0]['path']),reverse=True)
-    expired=[]
-    for value,path in candidates[2:]:
-        if value['created']>=cutoff or value['path'] in protected:continue
-        archive=root/value['path']
-        if archive.is_symlink():raise RuntimeError('unsafe_backup_archive')
-        archive.unlink()
-        value['archive_state']='expired';Store.atomic(path,json.dumps(value).encode())
-        expired.append(value['path'])
+            info = path.lstat()
+        except OSError:
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 65536:
+            continue
+        try:
+            metadata = json.loads(path.read_text(encoding='utf-8'))
+        except (OSError, ValueError, UnicodeError):
+            continue
+        if not isinstance(metadata, dict):
+            continue
+        name = path.stem + '.tar.gz'
+        if not ARCHIVE.fullmatch(name) or metadata.get('path') != name or metadata.get('state') != 'verified':
+            continue
+        row = history.get(name)
+        matched = (row is not None and row['state'] == 'verified'
+                   and type(row['size']) is int and metadata.get('size') == row['size']
+                   and isinstance(row['sha256'], str) and re.fullmatch('[0-9a-f]{64}', row['sha256'])
+                   and metadata.get('sha256') == row['sha256'])
+        archive = root / name
+        try:
+            archived = archive.lstat()
+        except FileNotFoundError:
+            if matched and (metadata.get('archive_state') == 'expired'
+                            or row['archive_expiry'] in ('expiring', 'expired')):
+                completed.append((path, archive, info, row, metadata))
+            continue
+        created = metadata.get('created')
+        if (type(created) not in (int, float) or not math.isfinite(created)
+                or not stat.S_ISREG(archived.st_mode) or archived.st_size != metadata.get('size')
+                or not isinstance(metadata.get('sha256'), str) or not re.fullmatch('[0-9a-f]{64}', metadata['sha256'])
+                or metadata.get('archive_state') == 'expired'
+                or name in history and (not matched or row['archive_expiry'] == 'expired')):
+            continue
+        # The freshly created archive counts towards the two newest even while
+        # its caller is still registering it in the history.
+        candidates.append((created, name, path, archive, info, archived, row if matched else None, metadata))
+
+    expired = []
+    for _, name, path, archive, info, archived, row, metadata in sorted(candidates, reverse=True)[2:]:
+        if (row is None or name in protected or type(row['created']) not in (int, float)
+                or not math.isfinite(row['created']) or row['created'] >= cutoff or metadata['created'] >= cutoff):
+            continue
+        if file_identity(archive) != fingerprint(archived) or file_identity(path) != fingerprint(info):
+            raise RuntimeError('backup_files_changed')
+        # Persist intent before unlink so an interrupted cleanup is distinguishable
+        # from an archive that vanished unexpectedly. While it exists it is usable.
+        with st.db(immediate=True) as db:
+            record_expiry(db, row, 'expiring', metadata)
+        try:
+            archive.unlink()
+        except OSError:
+            if file_identity(archive) == fingerprint(archived):
+                with st.db(immediate=True) as db:
+                    record_expiry(db, row, None, metadata)
+            raise
+        completed.append((path, archive, info, row, metadata))
+        expired.append(name)
+
+    completed = [(path, archive, info, row, metadata) for path, archive, info, row, metadata in completed
+                 if file_identity(archive) is None and file_identity(path) == fingerprint(info)]
+    if completed:
+        with st.db(immediate=True) as db:
+            for _, _, _, row, metadata in completed:
+                record_expiry(db, row, 'expired', metadata)
+        for path, archive, info, _, _ in completed:
+            if file_identity(archive) is None and file_identity(path) == fingerprint(info):
+                path.unlink()
     return expired
 
 

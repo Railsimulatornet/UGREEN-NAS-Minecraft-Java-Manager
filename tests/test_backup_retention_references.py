@@ -36,15 +36,16 @@ def test_expired_history_is_pruned_but_active_work_and_two_current_archives_surv
         protected=storage_admin.backup_protection(db,root,rollback_root=rollback,now=10*86400)
         paths={r['path']for r in db.execute('SELECT id,path FROM backups')if r['id']in protected}
     assert protected==({'6'*32,'1'*32}if active_kind else {'6'*32})
-    expired=backup_inventory.prune(root,4,now=10*86400,protected=paths)
+    expired=backup_inventory.prune(st,root,4,now=10*86400,protected=paths)
     assert len(expired)==(3 if active_kind else 4)
     assert len(list(root.glob('*.tar.gz')))==(3 if active_kind else 2)
-    assert len(list(root.glob('*.json')))==6
+    assert len(list(root.glob('*.json')))==6-len(expired)
+    assert {x['path'] for x in backup_inventory.page(st,root)['records'] if x['archive_state']=='expired'}==set(expired)
     assert all((rollback/str(n)/'server/keep').read_text()=='private rollback copy'for n in [3,4])
     with st.db()as db:
         assert db.execute('SELECT COUNT(*) FROM backups').fetchone()[0]==6
         assert db.execute('SELECT state FROM version_plans').fetchone()[0]=='tested'
-    assert backup_inventory.prune(root,4,now=10*86400,protected=paths)==[]
+    assert backup_inventory.prune(st,root,4,now=10*86400,protected=paths)==[]
 
 
 def test_recent_recovery_references_remain_protected(environment,tmp_path):

@@ -33,10 +33,15 @@ try:
         value={'id':stem,'path':stem+'.tar.gz','state':'verified','created':time.time()-30*86400+index,
             'size':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}
         st.atomic(temporary/(stem+'.json'),json.dumps(value).encode())
+        with st.db() as db:
+            db.execute("INSERT INTO backups(id,created,kind,state,path,size,sha256) VALUES(?,?,'acceptance_retention','verified',?,?,?)",
+                       (secrets.token_hex(16),value['created'],value['path'],value['size'],value['sha256']))
     c.BACKUPS=temporary;expired=c.prune_backups();assert len(expired)==2
-    assert len(list(temporary.glob('*.tar.gz')))==2 and len(list(temporary.glob('*.json')))==4
+    assert len(list(temporary.glob('*.tar.gz')))==2 and len(list(temporary.glob('*.json')))==2
     assert c.prune_backups()==[]
-finally:c.BACKUPS=original
+finally:
+    c.BACKUPS=original
+    with st.db() as db:db.execute("DELETE FROM backups WHERE kind='acceptance_retention'")
 
 identifier=secrets.token_hex(16);stem='20260901T000000Z-'+secrets.token_hex(4);path=stem+'.tar.gz'
 st.atomic(original/(stem+'.json'),json.dumps({'path':path,'state':'verified','archive_state':'expired'}).encode())

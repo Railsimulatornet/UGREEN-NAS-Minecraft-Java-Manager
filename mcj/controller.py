@@ -359,19 +359,15 @@ def archive_backup(kind,resume=True):
             gate(False)
 
 def prune_backups():
-    days=14
-    database=project_path(ROOT,'state/manager.sqlite3')
-    if database.exists():
-        with sqlite3.connect('file:'+str(database)+'?mode=ro',uri=True) as db:
-            row=db.execute("SELECT value FROM settings WHERE name='maintenance' AND secret=0").fetchone()
-            if row:days=max(1,min(90,int(json.loads(row[0])['retention_days'])))
     from .backup_inventory import prune
     from .storage_admin import backup_protection
     st=maintenance.store(sys.modules[__name__])
-    with st.db() as db:
-        protected=backup_protection(db,BACKUPS,rollback_root=project_path(ROOT,'.rollback'))
-        paths={row['path'] for row in db.execute('SELECT id,path FROM backups') if row['id'] in protected}
-    return prune(BACKUPS,days,protected=paths)
+    with st.change_lock():
+        days=max(1,min(90,int(st.get('maintenance')['retention_days'])))
+        with st.db() as db:
+            protected=backup_protection(db,BACKUPS,rollback_root=project_path(ROOT,'.rollback'))
+            paths={row['path'] for row in db.execute('SELECT id,path FROM backups') if row['id'] in protected}
+        return prune(st,BACKUPS,days,protected=paths)
 
 def checked_archive(name):
     if not re.fullmatch(r'\d{8}T\d{6}Z-[0-9a-f]{8}\.tar\.gz',name):raise ValueError('Invalid archive name')
