@@ -126,7 +126,7 @@ class Store:
                 if column not in session_columns:db.execute('ALTER TABLE sessions ADD COLUMN '+column+' INTEGER NOT NULL DEFAULT '+str(default))
             if 'remember_days' not in session_columns:
                 db.execute('ALTER TABLE sessions ADD COLUMN remember_days INTEGER NOT NULL DEFAULT 0')
-            for column,kind in [('restore_tested','REAL'),('restore_status','TEXT')]:
+            for column,kind in [('restore_tested','REAL'),('restore_status','TEXT'),('archive_expiry','TEXT')]:
                 if column not in backup_columns:db.execute('ALTER TABLE backups ADD COLUMN '+column+' '+kind)
             db.execute('CREATE INDEX IF NOT EXISTS backups_created_id ON backups(created DESC,id DESC)')
             mod_columns={row['name'] for row in db.execute('PRAGMA table_info(mods)')}
