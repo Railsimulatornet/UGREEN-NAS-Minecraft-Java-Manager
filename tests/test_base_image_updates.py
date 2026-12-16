@@ -16,6 +16,7 @@ MINIMUM = {
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u1',
     'libc6': '2.41-12+deb13u6',
     'libc-bin': '2.41-12+deb13u6',
+    'passwd': '1:4.17.5-0+deb13u1',
 }
 OLDER = {
     'apt': '3.0.3',
@@ -24,6 +25,7 @@ OLDER = {
     'zlib1g': '1:1.3.dfsg+really1.3.1-1',
     'libc6': '2.41-12+deb13u5',
     'libc-bin': '2.41-12+deb13u5',
+    'passwd': '1:4.17.4-2',
 }
 NEWER = {
     'apt': '3.0.10',
@@ -32,6 +34,7 @@ NEWER = {
     'zlib1g': '1:1.3.dfsg+really1.3.1-1+deb13u2',
     'libc6': '2.41-12+deb13u7',
     'libc-bin': '2.41-12+deb13u7',
+    'passwd': '1:4.17.5-0+deb13u2',
 }
 
 
@@ -84,6 +87,7 @@ if os.environ.get('MCJ_TEST_APT_FAIL') in sys.argv[1:]:
     (NEWER, []),
     ({**NEWER, 'apt': OLDER['apt']}, ['apt']),
     ({**NEWER, 'libzstd1': OLDER['libzstd1']}, ['libzstd1']),
+    ({**NEWER, 'passwd': OLDER['passwd']}, ['passwd']),
     ({**NEWER, 'libc6': OLDER['libc6'], 'libc-bin': OLDER['libc-bin']}, ['libc6', 'libc-bin']),
 ])
 def test_only_older_packages_are_upgraded(tmp_path, versions, expected):
