@@ -1,15 +1,15 @@
-FROM docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 AS docker_cli
-FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS compose_security
+FROM docker:29.10.2-cli@sha256:4cf22539cacb26333bd510cad57bc7fa0ba28831518ffdaab6e7617c7d0d96e7 AS docker_cli
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS compose_security
 WORKDIR /src
 ADD --checksum=sha256:2293b570f258dfc6e38e0bfdd3fa0e710324a7cf0449994304b524af8fb4f06c https://codeload.github.com/docker/compose/tar.gz/6cbc19a3fd59e305fb814dca4d854a4fb67d2941 /compose-source.tar.gz
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 RUN tar -xzf /compose-source.tar.gz --strip-components=1 -C /src \
-    && go mod edit -require=golang.org/x/net@v0.62.0 \
+    && go mod edit -require=golang.org/x/net@v0.64.0 \
     && go mod edit -require=github.com/containerd/containerd/v2@v2.4.2 \
     && go mod edit -require=github.com/klauspost/compress@v1.20.2 \
-    && go build -mod=mod -trimpath -ldflags '-w -X github.com/docker/compose/v5/internal.Version=v5.6.1-mcj.4' -o /out/docker-compose ./cmd \
+    && go build -mod=mod -trimpath -ldflags '-w -X github.com/docker/compose/v5/internal.Version=v5.6.1-mcj.5' -o /out/docker-compose ./cmd \
     && test "$(go list -mod=mod -m -f '{{.Version}}' github.com/containerd/containerd/v2)" = v2.4.2 \
-    && test "$(go list -mod=mod -m -f '{{.Version}}' golang.org/x/net)" = v0.62.0 \
+    && test "$(go list -mod=mod -m -f '{{.Version}}' golang.org/x/net)" = v0.64.0 \
     && test "$(go list -mod=mod -m -f '{{.Version}}' github.com/klauspost/compress)" = v1.20.2 \
     && go list -mod=mod -deps ./cmd > /out/docker-compose-packages.txt \
     && go list -mod=mod -m all > /out/docker-compose-modules.txt \
@@ -34,7 +34,7 @@ WORKDIR /opt/mcj
 RUN set -eu; \
     sed -i 's|http://deb.debian.org|https://deb.debian.org|g; s|http://security.debian.org|https://security.debian.org|g' /etc/apt/sources.list.d/debian.sources; \
     set --; \
-    for minimum in apt=3.0.4 libapt-pkg7.0=3.0.4 libzstd1=1.5.7+dfsg-1+deb13u1 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6; do \
+    for minimum in apt=3.0.4 libapt-pkg7.0=3.0.4 libzstd1=1.5.7+dfsg-1+deb13u1 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 libc6=2.41-12+deb13u6 libc-bin=2.41-12+deb13u6 passwd=1:4.17.5-0+deb13u1; do \
         package="${minimum%%=*}"; version="${minimum#*=}"; \
         installed="$(dpkg-query -W -f='${Version}' "$package")"; \
         dpkg --validate-version "$installed"; \
