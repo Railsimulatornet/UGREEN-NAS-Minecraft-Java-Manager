@@ -6,9 +6,11 @@ ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 RUN tar -xzf /compose-source.tar.gz --strip-components=1 -C /src \
     && go mod edit -require=golang.org/x/net@v0.62.0 \
     && go mod edit -require=github.com/containerd/containerd/v2@v2.4.2 \
-    && go build -mod=mod -trimpath -ldflags '-w -X github.com/docker/compose/v5/internal.Version=v5.6.1-mcj.3' -o /out/docker-compose ./cmd \
+    && go mod edit -require=github.com/klauspost/compress@v1.20.2 \
+    && go build -mod=mod -trimpath -ldflags '-w -X github.com/docker/compose/v5/internal.Version=v5.6.1-mcj.4' -o /out/docker-compose ./cmd \
     && test "$(go list -mod=mod -m -f '{{.Version}}' github.com/containerd/containerd/v2)" = v2.4.2 \
     && test "$(go list -mod=mod -m -f '{{.Version}}' golang.org/x/net)" = v0.62.0 \
+    && test "$(go list -mod=mod -m -f '{{.Version}}' github.com/klauspost/compress)" = v1.20.2 \
     && go list -mod=mod -deps ./cmd > /out/docker-compose-packages.txt \
     && go list -mod=mod -m all > /out/docker-compose-modules.txt \
     && go version -m /out/docker-compose > /out/docker-compose-build.txt \
