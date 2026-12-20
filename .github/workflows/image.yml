@@ -302,19 +302,30 @@ jobs:
           ignore-unfixed: false
           severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
           scanners: vuln
+      - name: Neue erhebliche Image-Befunde vor der Übertragung sperren
+        shell: bash
+        run: |
+          set -euo pipefail
+          image_id="$(docker image inspect --format '{{.Id}}' mcj-candidate:ci)"
+          test "$(docker image inspect --format '{{len .Config.Volumes}}' "$image_id")" = 0
+          container="$(docker create "$image_id")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker export "$container" | tar -tf - > "$RUNNER_TEMP/mcj-candidate-files.txt"
+          python3 .github/scripts/image_vulnerability_review.py \
+            --report /tmp/trivy-vollstaendig.json \
+            --baseline docs/security/image-baseline-1.0.1.json \
+            --output /tmp/image-review.json \
+            --candidate-image-id "$image_id" \
+            --candidate-files "$RUNNER_TEMP/mcj-candidate-files.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
           name: image-schwachstellen-vollstaendig
-          path: /tmp/trivy-vollstaendig.json
+          path: |
+            /tmp/trivy-vollstaendig.json
+            /tmp/image-review.json
           if-no-files-found: warn
           retention-days: 14
-      - name: Neue erhebliche Image-Befunde vor der Übertragung sperren
-        run: >-
-          python3 .github/scripts/image_vulnerability_review.py
-          --report /tmp/trivy-vollstaendig.json
-          --baseline docs/security/image-baseline-1.0.1.json
-          --output /tmp/image-review.json
       - name: Behebbare hohe und kritische Image-Funde sperren
         if: ${{ !cancelled() && steps.full_scan.conclusion == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
