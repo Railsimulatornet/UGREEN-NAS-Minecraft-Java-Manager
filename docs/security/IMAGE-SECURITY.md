@@ -4,7 +4,7 @@
 
 ### Debian-Paketmeldungen im Prüfkandidaten
 
-Die vollständigen Prüfberichte enthalten weiterhin CVE-2026-91094 und CVE-2026-119586. Debian führt die Befunde bei den Quellpaketen. Sie betreffen die Programme `dpkg-source` und `sqlite3`. Der Build gleicht den Scannerbericht mit der Image-ID ab und prüft das Paket- und Dateiinventar auf beide Programme. Nur die beiden geprüften, derzeit unkorrigierten Zuordnungen für fehlende Programme blockieren den lokalen Prüfkandidaten nicht. Eine neue Fixversion, ein geänderter Paketstand oder eine Hochstufung sperrt wie bisher. Die Überwachung des veröffentlichten Images verwendet weiterhin den vollständigen Paketbericht.
+Die vollständigen Prüfberichte enthalten weiterhin CVE-2026-91094 und CVE-2026-119586. Debian führt die Befunde bei den Quellpaketen. Sie betreffen die Programme `dpkg-source` und `sqlite3`. Der Build gleicht den Scannerbericht mit der Image-ID ab und prüft das Paket- und Dateiinventar auf beide Programme. Nur die beiden geprüften, derzeit unkorrigierten Zuordnungen für fehlende Programme blockieren den lokalen Prüfkandidaten nicht. Eine neue Fixversion, ein geänderter Paketstand oder eine Hochstufung sperrt wie bisher. Die Befunde CVE-2026-154739 und CVE-2026-154740 betreffen die SQLite-Bibliothek und bleiben eine Sperre. Die Überwachung des veröffentlichten Images verwendet weiterhin den vollständigen Paketbericht.
 
 [Debian-Dateiliste für dpkg-dev](https://packages.debian.org/trixie/all/dpkg-dev/filelist) · [Debian-Dateiliste für sqlite3](https://packages.debian.org/trixie/amd64/sqlite3/filelist)
 
@@ -63,7 +63,7 @@ Diese zusätzliche statische Bewertung gilt für die ausgelieferten Aufrufe. Sie
 
 ### Debian package findings in the build candidate
 
-Full scan reports still include CVE-2026-91094 and CVE-2026-119586. Debian tracks them against the source packages. They affect the `dpkg-source` and `sqlite3` executables. The build matches the report to the image ID and checks the package and filesystem inventories for both programs. Only the two reviewed, currently unfixed findings for absent programs are treated as non-blocking for the local candidate. A new fix, a different package version or a severity escalation still blocks the build. Published image monitoring continues to use the full package report.
+Full scan reports still include CVE-2026-91094 and CVE-2026-119586. Debian tracks them against the source packages. They affect the `dpkg-source` and `sqlite3` executables. The build matches the report to the image ID and checks the package and filesystem inventories for both programs. Only the two reviewed, currently unfixed findings for absent programs are treated as non-blocking for the local candidate. A new fix, a different package version or a severity escalation still blocks the build. CVE-2026-154739 and CVE-2026-154740 apply to the SQLite library and remain blocking. Published image monitoring continues to use the full package report.
 
 [Debian dpkg-dev file list](https://packages.debian.org/trixie/all/dpkg-dev/filelist) · [Debian sqlite3 file list](https://packages.debian.org/trixie/amd64/sqlite3/filelist)
 
